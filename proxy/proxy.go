@@ -6,18 +6,22 @@ import (
 	"net/url"
 	"sync/atomic"
 	"time"
+
+	"github.com/a1sarpi/gloadbal/proxy/health"
 )
 
 // Proxy простой кастомный http-прокси
 type Proxy struct {
-	proxy *httputil.ReverseProxy
-	load  atomic.Int32
+	health *health.ProxyHealth
+	proxy  *httputil.ReverseProxy
+	load   atomic.Int32
 }
 
 // NewProxy конструктор для Proxy
 func NewProxy(addr *url.URL) *Proxy {
 	return &Proxy{
-		proxy: httputil.NewSingleHostReverseProxy(addr),
+		proxy:  httputil.NewSingleHostReverseProxy(addr),
+		health: health.NewProxyHealth(addr),
 	}
 }
 
@@ -31,13 +35,12 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // IsAvailable возвращает значение, показывающее
 // успешно ли было произведено соединение
 func (p *Proxy) IsAvailable() bool {
-	// потом добавить тут возврат, после создания
-	return true
+	return p.health.IsAvailable()
 }
 
 // SetHealth
 func (p *Proxy) SetHealthCheck(check func(addr *url.URL) bool, period time.Duration) {
-	// потом добавить тут обработчик состояния сервера
+	p.health.SetHealthCheck(check, period)
 }
 
 // GetLoad возвращает число запросов обслуживаемых
